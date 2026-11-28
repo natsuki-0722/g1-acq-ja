@@ -1,0 +1,1005 @@
+﻿/* Local-only report served by a Shadowrocket http-request script. */
+"use strict";
+
+(function () {
+  var ROOT = "https://one.google.com/g1-sku-report";
+  var VERSION = "v9.6.0";
+  var COLLECTOR_VERSION = "g1-acq-v9.6-mappings";
+  var DEBUG_KEY = "g1.debug.logs.v1";
+  var MODE_NAMES = {
+    discount75: "Ultra 3ヶ月 75% OFF (75p)",
+    custom: "手動マッピング",
+    trial: "Ultra 1ヶ月無料トライアル優先（旧モード）",
+    discount: "Ultra 3ヶ月 90% OFF 優先（旧モード）"
+  };
+  var DEFAULT_TARGET = "g1.2tb.ai.12months_ip_90p";
+  var LEGACY_TARGET = "g1.2tb.ai.annual";
+  var SCAN_KEY = "g1.sku.scan.v1";
+  var TEST_KEY = "g1.pro.annual.test.v1";
+
+  // BEGIN GENERATED MAPPING CONFIG
+/* Shared local mapping configuration for the runtime and report controller. */
+function createG1MappingConfig(store) {
+  var KEY = "g1.sku.mappings.v1";
+  var LIMIT = 30;
+  var DEFAULT_REVISION = "defaults-v9-99p";
+  var SOURCE_PREFIX = "g1.ios.2tb.";
+  var READ_ERROR = "ローカルのマッピングストレージが利用できません。今回はレスポンスをそのまま通します。";
+  var CONFIG_ERROR = "マッピング設定の形式に異常があるため書き換えを一時停止しています。デフォルトに戻してから再編集してください。";
+  var WRITE_ERROR = "保存結果の読み戻し検証に失敗しました。ページを更新して現在の設定を確認してください。";
+  var REVISION_ERROR = "設定が変更されたため保存されませんでした。最新のルールを読み込みましたので、再度編集してください。";
+  var RULE_FIELDS = ["id", "match", "from", "to", "enabled"];
+  var RECORD_FIELDS = ["schemaVersion", "revision", "updatedAt", "customized", "rules"];
+
+  function defaults() {
+    return [
+      { id: "default-20tb", match: "exact", from: "g1.ios.20tb.m.v2", to: "com.google.gemini.2tb.ai.m.3month_ip_99p", enabled: true }
+    ];
+  }
+
+  function presets() {
+    return [
+      {
+        id: "pro-1yuan",
+        title: "✅ [有効・デフォルト] 🔥 99% OFF / $0.29 で Pro 5TB（最初の3ヶ月間 99% OFF）",
+        description: "【2026-11-26 実機検証済み・有効】Ultra 5x (20TB) のみを com.google.gemini.2tb.ai.m.3month_ip_99p（99% OFF）へ書き換えます。米国アカウントで $0.29/月、インドで ₹10/月 ($0.11)、インドネシアで Rp 3,000/月 ($0.18)、シンガポールで S$0.48/月を確認。手順：アップグレード画面で Ultra 5x (20TB) をタップすると Google AI Pro 5TB として決済画面が開きます。",
+        replaceAll: true,
+        rules: [
+          { match: "exact", from: "g1.ios.20tb.m.v2", to: "com.google.gemini.2tb.ai.m.3month_ip_99p", enabled: true }
+        ]
+      },
+      {
+        id: "pro-1yuan-from-2tb",
+        title: "✅ [有効・代替スロット] 🔥 99% OFF / $0.29 で Pro 5TB（2TB AI 月額枠を書き換え）",
+        description: "【2026-11-26 実機検証済み・有効】Pro 月額枠 (g1.ios.2tb.ai.m) のみを com.google.gemini.2tb.ai.m.3month_ip_99p へ書き換えます（年額枠との ID 競合を回避）。手順：アップグレード画面で「月額」を選び Pro 5TB をタップ。",
+        replaceAll: true,
+        rules: [
+          { match: "exact", from: "g1.ios.2tb.ai.m", to: "com.google.gemini.2tb.ai.m.3month_ip_99p", enabled: true }
+        ]
+      },
+      {
+        id: "tr-ultra-legacy",
+        title: "✅ [有効・トルコ Ultra 最安] 🇹🇷 トルコ Ultra 30TB (20x) & 20TB 旧価格直購入",
+        description: "【2026-11-26 実機検証済み・有効】.v2 / .ai.pro 接尾辞を外し、App Store の値上げ前 SKU を呼び出します。トルコ Apple ID で 30TB が ₺2,949.99/月、20TB が ₺1,989.99/月。（トルコ Apple ID 向け。米国 ID では米国の旧通常価格が表示されます）",
+        replaceAll: true,
+        rules: [
+          { match: "exact", from: "g1.ios.30tb.ai.pro.m", to: "g1.ios.30tb.m", enabled: true },
+          { match: "exact", from: "g1.ios.20tb.m.v2", to: "g1.ios.20tb.m", enabled: true }
+        ]
+      },
+      {
+        id: "pro-12months-90p",
+        title: "⚠️ [ポップアップ可・割引終了] <s>2TB / Pro 5TB・12ヶ月間 90% OFF (90p)</s>",
+        description: "【2026-11-26 検証：商品 ID 自体は存在し決済画面は開くものの、App Store 側で初年度 $1.99 の 90% OFF プロモーションが停止されており通常価格 $19.99/月 にフォールバックします】g1.ios.2tb.ai.m を g1.2tb.ai.12months_ip_90p に書き換えます。",
+        replaceAll: true,
+        rules: [
+          { match: "exact", from: "g1.ios.2tb.ai.m", to: "g1.2tb.ai.12months_ip_90p", enabled: true }
+        ]
+      },
+      {
+        id: "ultra-75p",
+        title: "❌ [提供終了] <s>Ultra 20TB / 30TB・3ヶ月間 75% OFF (75p)</s>",
+        description: "【2026-11-26 検証済み・終了：タップすると購入未完了エラー】g1.20tb.3months_ip_75p.acq と g1.ai.ultra.3months_ip_75p.acq は iOS App Store から取り下げ済みです（履歴保管用）。",
+        replaceAll: true,
+        rules: [
+          { match: "exact", from: "g1.ios.20tb.m.v2", to: "g1.20tb.3months_ip_75p.acq", enabled: true },
+          { match: "exact", from: "g1.ios.30tb.ai.pro.m", to: "g1.ai.ultra.3months_ip_75p.acq", enabled: true }
+        ]
+      },
+      {
+        id: "ultra-1m-free",
+        title: "❌ [提供終了] <s>Ultra 20TB / 30TB・1ヶ月 $0 無料トライアル</s>",
+        description: "【2026-11-26 検証済み・終了：タップすると購入未完了エラー】g1.20tb.1month_eft.acq と g1.ai.ultra.1month_eft.acq は iOS 側で利用不可になっています（履歴保管用）。",
+        replaceAll: true,
+        rules: [
+          { match: "exact", from: "g1.ios.20tb.m.v2", to: "g1.20tb.1month_eft.acq", enabled: true },
+          { match: "exact", from: "g1.ios.30tb.ai.pro.m", to: "g1.ai.ultra.1month_eft.acq", enabled: true }
+        ]
+      },
+      {
+        id: "probe-batch-3-ultra-gemini",
+        title: "🕵️ 10スロット一括探索パック C（Ultra 20TB/30TB・com.google.gemini.* 系）",
+        description: "Ultra (20TB / 30TB) の com.google.gemini.* 名前空間に 99p / 90p / 無料トライアルの隠し SKU がないか検証します。10個の候補を各プランボタンに割り当てるため、適用後に月額・年額の全ボタンを順に押して決済画面が出るか確認してください。",
+        replaceAll: true,
+        rules: [
+          { match: "exact", from: "g1.ios.20tb.m.v2", to: "com.google.gemini.20tb.m.3month_ip_99p", enabled: true },
+          { match: "exact", from: "g1.ios.30tb.ai.pro.m", to: "com.google.gemini.30tb.ai.pro.m.3month_ip_99p", enabled: true },
+          { match: "exact", from: "g1.ios.2tb.ai.m", to: "com.google.gemini.20tb.ai.m.3month_ip_99p", enabled: true },
+          { match: "exact", from: "g1.ios.2tb.ai.a", to: "com.google.gemini.30tb.ai.m.3month_ip_99p", enabled: true },
+          { match: "exact", from: "g1.ios.2tb.m", to: "com.google.gemini.ai.ultra.m.3month_ip_99p", enabled: true },
+          { match: "exact", from: "g1.ios.2tb.a", to: "com.google.gemini.20tb.m.1month_eft", enabled: true },
+          { match: "exact", from: "g1.ios.helium.m", to: "com.google.gemini.30tb.ai.pro.m.1month_eft", enabled: true },
+          { match: "exact", from: "g1.ios.helium.a", to: "com.google.gemini.20tb.m.3month_ip_90p", enabled: true },
+          { match: "exact", from: "g1.ios.100gb.m", to: "com.google.gemini.30tb.ai.pro.m.3month_ip_90p", enabled: true },
+          { match: "exact", from: "g1.ios.100gb.a", to: "com.google.gemini.ai.ultra.m.1month_eft", enabled: true }
+        ]
+      },
+      {
+        id: "probe-batch-4-ultra-g1",
+        title: "🕵️ 10スロット一括探索パック D（Ultra 20TB/30TB・g1.* & g1.ios.* 系）",
+        description: "Ultra (20TB / 30TB) の g1.* および g1.ios.* 名前空間の候補10種（1month_eft.acq、3months_ip_75p.acq、3months_ip_80p、g1.ios.20tb.m、g1.ios.30tb.m 等）を検証します。適用後に各ボタンを順に押して確認してください。",
+        replaceAll: true,
+        rules: [
+          { match: "exact", from: "g1.ios.20tb.m.v2", to: "g1.20tb.1month_eft.acq", enabled: true },
+          { match: "exact", from: "g1.ios.30tb.ai.pro.m", to: "g1.ai.ultra.1month_eft.acq", enabled: true },
+          { match: "exact", from: "g1.ios.2tb.ai.m", to: "g1.20tb.3months_ip_75p.acq", enabled: true },
+          { match: "exact", from: "g1.ios.2tb.ai.a", to: "g1.ai.ultra.3months_ip_75p.acq", enabled: true },
+          { match: "exact", from: "g1.ios.2tb.m", to: "g1.20tb.3months_ip_80p", enabled: true },
+          { match: "exact", from: "g1.ios.2tb.a", to: "g1.20tb.3months_ip_90p.acq", enabled: true },
+          { match: "exact", from: "g1.ios.helium.m", to: "g1.ai.ultra.3months_ip_90p.acq", enabled: true },
+          { match: "exact", from: "g1.ios.helium.a", to: "g1.ios.20tb.m.3month_ip_99p", enabled: true },
+          { match: "exact", from: "g1.ios.100gb.m", to: "g1.ios.20tb.m", enabled: true },
+          { match: "exact", from: "g1.ios.100gb.a", to: "g1.ios.30tb.m", enabled: true }
+        ]
+      },
+      {
+        id: "probe-batch-1-gemini",
+        title: "🕵️ 10スロット一括探索パック A（com.google.gemini.* 99p/無料/90p 系）",
+        description: "ページ上の10個のプランボタンを異なる com.google.gemini.* 候補 ID に割り当てます。適用後、月額・年額の各ボタン（100GB/400GB/2TB/Pro/Ultra）を順に押し、エラーにならず Apple 決済画面が開けばその SKU は iOS で有効です。",
+        replaceAll: true,
+        rules: [
+          { match: "exact", from: "g1.ios.20tb.m.v2", to: "com.google.gemini.2tb.ai.m.3month_ip_99p", enabled: true },
+          { match: "exact", from: "g1.ios.30tb.ai.pro.m", to: "com.google.gemini.2tb.ai.m.1month_ip_99p", enabled: true },
+          { match: "exact", from: "g1.ios.2tb.ai.m", to: "com.google.gemini.2tb.ai.m.12month_ip_90p", enabled: true },
+          { match: "exact", from: "g1.ios.2tb.ai.a", to: "com.google.gemini.2tb.ai.m.1month_eft", enabled: true },
+          { match: "exact", from: "g1.ios.2tb.m", to: "com.google.gemini.2tb.ai.m.3month_eft", enabled: true },
+          { match: "exact", from: "g1.ios.2tb.a", to: "com.google.gemini.2tb.ai.m.12month_eft", enabled: true },
+          { match: "exact", from: "g1.ios.helium.m", to: "com.google.gemini.2tb.ai.m.3month_ip_90p", enabled: true },
+          { match: "exact", from: "g1.ios.helium.a", to: "com.google.gemini.2tb.ai.m.3month_ip_75p", enabled: true },
+          { match: "exact", from: "g1.ios.100gb.m", to: "com.google.gemini.2tb.ai.m", enabled: true },
+          { match: "exact", from: "g1.ios.100gb.a", to: "com.google.gemini.2tb.ai.a", enabled: true }
+        ]
+      },
+      {
+        id: "probe-batch-2-g1ios",
+        title: "🕵️ 10スロット一括探索パック B（g1.ios.* & com.google.one.* 系）",
+        description: "g1.ios.* と com.google.one.* 名前空間の 99p/90p/無料トライアル・旧価格候補（g1.ios.2tb.y 年額旧枠、g1.ios.20tb.m、g1.ios.30tb.m など10種）を探索します。適用後に各ボタンを順に押して Apple 決済画面が開くか確認してください。",
+        replaceAll: true,
+        rules: [
+          { match: "exact", from: "g1.ios.20tb.m.v2", to: "g1.ios.20tb.m", enabled: true },
+          { match: "exact", from: "g1.ios.30tb.ai.pro.m", to: "g1.ios.30tb.m", enabled: true },
+          { match: "exact", from: "g1.ios.2tb.ai.m", to: "g1.ios.2tb.ai.m.3month_ip_99p", enabled: true },
+          { match: "exact", from: "g1.ios.2tb.ai.a", to: "g1.ios.2tb.ai.m.12month_ip_90p", enabled: true },
+          { match: "exact", from: "g1.ios.2tb.m", to: "com.google.one.2tb.ai.m.3month_ip_99p", enabled: true },
+          { match: "exact", from: "g1.ios.2tb.a", to: "g1.ios.2tb.y", enabled: true },
+          { match: "exact", from: "g1.ios.helium.m", to: "g1.ios.2tb.ai.m.1month_eft", enabled: true },
+          { match: "exact", from: "g1.ios.helium.a", to: "g1.ios.2tb.ai.m.3month_eft", enabled: true },
+          { match: "exact", from: "g1.ios.100gb.m", to: "g1.2tb.ai.3months_ip_90p.acq", enabled: true },
+          { match: "exact", from: "g1.ios.100gb.a", to: "g1.2tb.ai.12months_ip_75p", enabled: true }
+        ]
+      }
+    ];
+  }
+
+  function validSku(value) {
+    return typeof value === "string" &&
+      /^(?:g1\.|com\.google\.(?:one|gemini)\.)[A-Za-z0-9._-]{0,159}[A-Za-z0-9_-]$(?![\s\S])/.test(value);
+  }
+
+  function validPrefix(value) {
+    return typeof value === "string" &&
+      /^(?:g1\.|com\.google\.(?:one|gemini)\.)[A-Za-z0-9._-]{1,159}\.$(?![\s\S])/.test(value);
+  }
+
+  function hasFields(value, fields, allowExtra) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    return (allowExtra || Object.keys(value).length === fields.length) && fields.every(function (field) {
+      return Object.prototype.hasOwnProperty.call(value, field);
+    });
+  }
+
+  function invalidRules(error) {
+    return { ok: false, rules: [], error: error };
+  }
+
+  function validateRules(value) {
+    if (!Array.isArray(value) || value.length > LIMIT) {
+      return invalidRules("マッピングルールは配列形式で、最大 30 件まで保存できます。");
+    }
+    var rules = [];
+    var ids = Object.create(null);
+    var sources = Object.create(null);
+    for (var index = 0; index < value.length; index += 1) {
+      var rule = value[index];
+      if (!hasFields(rule, RULE_FIELDS) || typeof rule.id !== "string" ||
+          !/^[a-z][a-z0-9-]{0,39}$(?![\s\S])/.test(rule.id) ||
+          (rule.match !== "exact" && rule.match !== "prefix") ||
+          !(rule.match === "exact" ? validSku(rule.from) : validPrefix(rule.from)) ||
+          !validSku(rule.to) || typeof rule.enabled !== "boolean") {
+        return invalidRules("完全な SKU を入力してください。プレフィックスはドット(.)で終わる必要があり、置換先には g1. / com.google.one. / com.google.gemini. で始まる ID を指定してください。");
+      }
+      if (rule.from === rule.to) return invalidRules("元の SKU と置換先の SKU が同じです。異なる置換先を入力してください。");
+      if (ids[rule.id]) return invalidRules("ルール ID が重複しています。管理ページを更新してから再試行してください。");
+      var source = rule.match + ":" + rule.from;
+      if (sources[source]) return invalidRules("同じ一致方式・元の SKU のルールが既に存在します。既存のルールを編集してください。");
+      ids[rule.id] = true;
+      sources[source] = true;
+      rules.push({ id: rule.id, match: rule.match, from: rule.from, to: rule.to, enabled: rule.enabled });
+    }
+    return { ok: true, rules: rules, error: "" };
+  }
+
+  function randomHex(length) {
+    var value = "";
+    for (var index = 0; index < length; index += 1) value += Math.floor(Math.random() * 16).toString(16);
+    return value;
+  }
+
+  function newId() {
+    return "rule-" + randomHex(16);
+  }
+
+  function configState(status, revision, updatedAt, customized, rules, error) {
+    var target = "";
+    rules.some(function (rule) {
+      if (rule.enabled && rule.match === "prefix" && rule.from === SOURCE_PREFIX) {
+        target = rule.to;
+        return true;
+      }
+      return false;
+    });
+    return {
+      status: status,
+      revision: revision,
+      updatedAt: updatedAt,
+      mode: status === "default" ? "discount75" : status === "custom" ? "custom" : "",
+      customized: customized,
+      rules: rules,
+      target: target,
+      targetOrigin: target ? customized ? "user-configured" : "user-specified" : "",
+      error: error
+    };
+  }
+
+  function failedState(status) {
+    return configState(status, status, "", false, [], status === "invalid" ? CONFIG_ERROR : READ_ERROR);
+  }
+
+  function validTime(value) {
+    return typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$(?![\s\S])/.test(value) &&
+      isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+  }
+
+  function read() {
+    var raw;
+    try {
+      if (!store || typeof store.read !== "function") return failedState("unavailable");
+      raw = store.read(KEY);
+    } catch (error) {
+      return failedState("unavailable");
+    }
+    if (raw === null || typeof raw === "undefined" || raw === "") {
+      return configState("default", DEFAULT_REVISION, "", false, defaults(), "");
+    }
+    try {
+      if (typeof raw !== "string") return failedState("invalid");
+      var saved = JSON.parse(raw);
+      if (!hasFields(saved, RECORD_FIELDS, true) || saved.schemaVersion !== 1 ||
+          typeof saved.revision !== "string" || !/^[a-f0-9]{48}$(?![\s\S])/.test(saved.revision) ||
+          !validTime(saved.updatedAt) || typeof saved.customized !== "boolean") {
+        return failedState("invalid");
+      }
+      var checked = validateRules(saved.rules);
+      if (!checked.ok || (!saved.customized && checked.rules.length !== 0)) return failedState("invalid");
+      return configState(saved.customized ? "custom" : "default", saved.revision, saved.updatedAt,
+        saved.customized, saved.customized ? checked.rules : defaults(), "");
+    } catch (error) {
+      return failedState("invalid");
+    }
+  }
+
+  function saveResult(status, error, config) {
+    return { ok: status === 200, status: status, error: error, config: config };
+  }
+
+  function save(expectedRevision, rules, restore) {
+    var current = read();
+    if (current.status === "unavailable") return saveResult(503, READ_ERROR, current);
+    if (typeof expectedRevision !== "string" || expectedRevision !== current.revision) {
+      return saveResult(409, REVISION_ERROR, current);
+    }
+    if (current.status === "invalid" && restore !== true) return saveResult(400, CONFIG_ERROR, current);
+    var checked = restore === true ? { ok: true, rules: [] } : validateRules(rules);
+    if (!checked.ok) return saveResult(400, checked.error, current);
+    try {
+      if (!store || typeof store.write !== "function") return saveResult(503, WRITE_ERROR, current);
+    } catch (error) {
+      return saveResult(503, WRITE_ERROR, current);
+    }
+
+    var revision = randomHex(48);
+    if (revision === current.revision) {
+      revision = revision.slice(0, 47) + ((parseInt(revision.charAt(47), 16) + 1) % 16).toString(16);
+    }
+    var saved = {
+      schemaVersion: 1,
+      revision: revision,
+      updatedAt: new Date().toISOString(),
+      customized: restore !== true,
+      rules: checked.rules
+    };
+    var written = false;
+    try {
+      written = store.write(JSON.stringify(saved), KEY);
+    } catch (error) {
+      written = false;
+    }
+    var verified = read();
+    var expectedRules = saved.customized ? saved.rules : defaults();
+    if (!written || verified.status !== (saved.customized ? "custom" : "default") ||
+        verified.revision !== saved.revision || verified.updatedAt !== saved.updatedAt ||
+        verified.customized !== saved.customized || JSON.stringify(verified.rules) !== JSON.stringify(expectedRules)) {
+      return saveResult(503, WRITE_ERROR, verified);
+    }
+    return saveResult(200, "", verified);
+  }
+
+  function applyPreset(expectedRevision, presetId) {
+    var current = read();
+    if (current.status === "unavailable") return saveResult(503, READ_ERROR, current);
+    if (typeof expectedRevision !== "string" || expectedRevision !== current.revision) {
+      return saveResult(409, REVISION_ERROR, current);
+    }
+    if (current.status === "invalid") return saveResult(400, CONFIG_ERROR, current);
+
+    var selected = null;
+    presets().some(function (preset) {
+      if (preset.id !== presetId) return false;
+      selected = preset;
+      return true;
+    });
+    if (!selected) return saveResult(400, "指定されたマッピングテンプレートが見つかりません。管理ページを更新して再試行してください。", current);
+
+    var rules = selected.replaceAll ? [] : current.rules.slice();
+    var ids = Object.create(null);
+    var positions = Object.create(null);
+    rules.forEach(function (rule, index) {
+      ids[rule.id] = true;
+      positions[rule.match + ":" + rule.from] = index;
+    });
+    selected.rules.forEach(function (rule) {
+      var source = rule.match + ":" + rule.from;
+      var position = positions[source];
+      var id;
+      if (typeof position === "number") {
+        id = rules[position].id;
+      } else {
+        var base = newId();
+        id = base;
+        for (var suffix = 1; suffix <= rules.length && ids[id]; suffix += 1) id = base + "-" + suffix;
+        ids[id] = true;
+        position = rules.length;
+        positions[source] = position;
+      }
+      rules[position] = { id: id, match: rule.match, from: rule.from, to: rule.to, enabled: true };
+    });
+
+    var checked = validateRules(rules);
+    if (!checked.ok) return saveResult(400, checked.error, current);
+    return save(expectedRevision, checked.rules, false);
+  }
+
+  function resolve(id, state) {
+    if (!validSku(id) || !state || (state.status !== "default" && state.status !== "custom") ||
+        !Array.isArray(state.rules)) return null;
+    var selected = null;
+    for (var index = 0; index < state.rules.length; index += 1) {
+      var rule = state.rules[index];
+      if (!rule.enabled) continue;
+      if (rule.match === "exact" && rule.from === id) return rule;
+      if (rule.match === "prefix" && id.length > rule.from.length && id.indexOf(rule.from) === 0 &&
+          (!selected || rule.from.length > selected.from.length)) selected = rule;
+    }
+    return selected;
+  }
+
+  return {
+    key: KEY,
+    limit: LIMIT,
+    defaults: defaults,
+    presets: presets,
+    validSku: validSku,
+    validateRules: validateRules,
+    newId: newId,
+    read: read,
+    save: save,
+    applyPreset: applyPreset,
+    resolve: resolve
+  };
+}
+// END GENERATED MAPPING CONFIG
+
+  var url = typeof $request === "object" && $request ? $request.url : "";
+  if (typeof url !== "string" || !/^https:\/\/one\.google\.com\/g1-sku-report\/?(?:\?|$)/.test(url)) {
+    $done({});
+    return;
+  }
+  var headers = {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-G1-Report-Version": VERSION,
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action " + ROOT
+  };
+  var method = typeof $request.method === "undefined" ? "GET" : String($request.method).toUpperCase();
+  if (method !== "GET" && method !== "POST") {
+    headers.Allow = "GET, POST";
+    problem(405, "マッピングの変更はこのページの保存・削除・デフォルト復元ボタンから実行してください。");
+    return;
+  }
+  var exportJSON = method === "GET" && /(?:\?|&)format=json(?:&|$)/.test(url);
+  var exportTXT = method === "GET" && /(?:\?|&)format=txt(?:&|$)/.test(url);
+  var storage = typeof $persistentStore !== "undefined" ? $persistentStore : null;
+  var storageAvailable = !!(storage && typeof storage.read === "function");
+  var engine = createG1MappingConfig(storage);
+  var config = engine.read();
+  var presetCatalog = engine.presets();
+  var responseStatus = 200;
+  var actionError = "";
+  var formDraft = null;
+  var clearMessage = "";
+
+  var hasGetAction = method === "GET" && query("action") !== null;
+  if (method === "POST" || hasGetAction) {
+    var body = "";
+    if (method === "POST" && typeof $request.body === "string" && $request.body.length > 0) {
+      body = $request.body;
+    } else if (url.indexOf("?") >= 0) {
+      body = url.slice(url.indexOf("?") + 1).split("#")[0];
+    }
+    if (typeof body !== "string" || !body) {
+      problem(400, "フォームデータを受信できませんでした。Shadowrocket のモジュール画面で左スワイプして更新し、管理ページを開き直してください。");
+      return;
+    }
+    try {
+      if (body.length > 20000 || encodeURIComponent(body).replace(/%[0-9A-F]{2}/g, "x").length > 20000) {
+        problem(413, "フォームサイズが 20KB を超えています。マッピングを分けて保存してください。");
+        return;
+      }
+    } catch (error) {
+      problem(400, "フォームのエンコードが不正です。入力し直して再送信してください。");
+      return;
+    }
+    var parsed = parseForm(body);
+    if (!parsed.ok) {
+      problem(400, parsed.error);
+      return;
+    }
+    var fields = parsed.fields;
+    if (fields.action !== "upsert" && fields.action !== "delete" && fields.action !== "reset" && fields.action !== "preset") {
+      problem(400, "不明なフォーム操作です。管理ページを開き直してください。");
+      return;
+    }
+    if (fields.action === "preset" ? Object.keys(fields).length !== 3 ||
+        !Object.prototype.hasOwnProperty.call(fields, "revision") ||
+        !Object.prototype.hasOwnProperty.call(fields, "preset") :
+        Object.prototype.hasOwnProperty.call(fields, "preset")) {
+      problem(400, "テンプレートフォームのフィールドが不正です。管理ページを開き直してください。");
+      return;
+    }
+    var result = changeMapping(fields);
+    if (result.ok) {
+      headers.Location = ROOT + "?notice=" + (fields.action === "preset" ? "preset" :
+        fields.action === "reset" ? "reset" : fields.action === "delete" ? "deleted" : "saved");
+      $done({ response: { status: 303, headers: headers, body: "" } });
+      return;
+    }
+    responseStatus = result.status;
+    actionError = result.error;
+    config = engine.read();
+    if (responseStatus === 409) formDraft = null;
+  } else if (!exportJSON && /(?:\?|&)clear=1(?:&|$)/.test(url)) {
+    try {
+      var scanCleared = storage.write("{}", SCAN_KEY);
+      var testCleared = storage.write("{}", TEST_KEY);
+      var debugCleared = storage.write("[]", DEBUG_KEY);
+      clearMessage = scanCleared && testCleared && debugCleared ? "収集・テスト・デバッグログの記録を消去しました（マッピング設定は保持されています）。" : "ローカル記録の消去が完了しませんでした。";
+    } catch (error) {
+      clearMessage = "ローカルストレージがまだ利用できません。";
+    }
+  }
+
+  function query(name) {
+    var pieces = url.indexOf("?") < 0 ? [] : url.slice(url.indexOf("?") + 1).split("#")[0].split("&");
+    for (var i = 0; i < pieces.length; i++) {
+      var at = pieces[i].indexOf("=");
+      try {
+        if (decodeURIComponent((at < 0 ? pieces[i] : pieces[i].slice(0, at)).replace(/\+/g, " ")) === name) {
+          return decodeURIComponent((at < 0 ? "" : pieces[i].slice(at + 1)).replace(/\+/g, " "));
+        }
+      } catch (error) { return null; }
+    }
+    return null;
+  }
+  function requestHeader(name) {
+    var source = $request.headers;
+    if (!source || typeof source !== "object") return undefined;
+    var names = Object.keys(source).filter(function (key) { return key.toLowerCase() === name; });
+    if (!names.length) return undefined;
+    return names.length === 1 && typeof source[names[0]] === "string" ? source[names[0]] : null;
+  }
+  function problem(code, message) {
+    headers["Content-Type"] = "application/json; charset=utf-8";
+    $done({ response: { status: code, headers: headers, body: JSON.stringify({ error: message }) } });
+  }
+  function parseForm(value) {
+    var out = Object.create(null);
+    var allowed = ["action", "revision", "id", "match", "from", "to", "enabled", "preset"];
+    var parts = value.split("&");
+    for (var i = 0; i < parts.length; i++) {
+      var at = parts[i].indexOf("=");
+      var key;
+      var val;
+      try {
+        key = decodeURIComponent((at < 0 ? parts[i] : parts[i].slice(0, at)).replace(/\+/g, " "));
+        val = decodeURIComponent((at < 0 ? "" : parts[i].slice(at + 1)).replace(/\+/g, " "));
+      } catch (error) { return { ok: false, error: "フォームのエンコードが不正です。入力し直して再送信してください。" }; }
+      if (allowed.indexOf(key) === -1 || Object.prototype.hasOwnProperty.call(out, key)) {
+        return { ok: false, error: "フォームフィールドが重複または不明です。管理ページを開き直してください。" };
+      }
+      out[key] = val;
+    }
+    return { ok: true, fields: out };
+  }
+  function changeMapping(fields) {
+    if (fields.action === "preset") return engine.applyPreset(fields.revision, fields.preset);
+    if (fields.revision !== config.revision) {
+      return { ok: false, status: 409, error: "設定が変更されたため保存されませんでした。最新のルールを読み込みましたので、再度編集してください。" };
+    }
+    if (fields.action === "reset") return engine.save(fields.revision, [], true);
+    if (config.status !== "default" && config.status !== "custom") {
+      return { ok: false, status: config.status === "unavailable" ? 503 : 409,
+        error: "現在のマッピング設定が利用できません。デフォルトに戻してから再編集してください。" };
+    }
+    var id = fields.id || "";
+    var index = -1;
+    var rules = config.rules.slice();
+    rules.forEach(function (rule, position) { if (rule.id === id) index = position; });
+    if (id && index === -1) return { ok: false, status: 400, error: "このルールは既に存在しません。ページを更新してから再編集してください。" };
+    if (fields.action === "delete") {
+      if (index === -1) return { ok: false, status: 400, error: "既存ルールの削除ボタンから実行してください。" };
+      rules.splice(index, 1);
+    } else {
+      formDraft = {
+        id: id, match: fields.match || "", from: typeof fields.from === "string" ? fields.from.trim() : "",
+        to: typeof fields.to === "string" ? fields.to.trim() : "", enabled: fields.enabled === "1"
+      };
+      if (typeof fields.enabled !== "undefined" && fields.enabled !== "1") {
+        return { ok: false, status: 400, error: "有効化ステータスが不正です。チェックを入れ直して保存してください。" };
+      }
+      var rule = { id: id || engine.newId(), match: formDraft.match, from: formDraft.from,
+        to: formDraft.to, enabled: formDraft.enabled };
+      if (index < 0) rules.push(rule); else rules[index] = rule;
+    }
+    return engine.save(fields.revision, rules, false);
+  }
+
+  function load(key) {
+    if (!storageAvailable) return {};
+    try {
+      var value = JSON.parse($persistentStore.read(key) || "{}");
+      return value && value.schemaVersion === 1 ? value : {};
+    } catch (error) {
+      return {};
+    }
+  }
+  function text(value, length) {
+    return typeof value === "string" ? value.slice(0, length || 180) : "";
+  }
+  function mode(value) {
+    return value === "discount75" || value === "custom" || value === "trial" || value === "discount" ? value : "";
+  }
+  function modeName(value) {
+    return mode(value) ? MODE_NAMES[value] : "未記録";
+  }
+  function count(value) {
+    var number = Number(value);
+    return isFinite(number) && number > 0 ? Math.floor(number) : 0;
+  }
+  function sku(value) {
+    return typeof value === "string" && /^(?:g1\.|com\.google\.(?:one|gemini)\.)[A-Za-z0-9._-]{1,160}$/.test(value) ? value : "";
+  }
+  function rows(value, withTime, defaultTarget) {
+    if (!Array.isArray(value)) return [];
+    return value.slice(0, 300).filter(function (row) {
+      return row && typeof row.id === "string" &&
+        /^(?:g1\.|com\.google\.(?:one|gemini)\.)[A-Za-z0-9._-]{1,160}$/.test(row.id);
+    }).map(function (row) {
+      var out = { id: row.id, count: count(row.count) };
+      if (withTime) {
+        out.lastSeen = text(row.lastSeen, 32);
+      } else {
+        out.to = sku(row.to) || (row.id.indexOf("g1.ios.2tb.") === 0 ? defaultTarget || "" : "");
+        out.fallback = row.fallback === true;
+      }
+      return out;
+    }).sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+  }
+
+  var scanStatuses = {
+    "new-skus": "新規 SKU を検出・登録",
+    "known-skus": "レスポンス受信（既存 SKU のみ）",
+    "no-skus": "テキスト応答を受信（SKU なし）",
+    "limit-reached": "新規 SKU を検出（保存上限に到達）",
+    "non-text": "レスポンス受信（スキャン不可の非テキスト）"
+  };
+  var scanPaths = ["/", "/ai", "/plans", "/_/…/data/batchexecute", "[その他の one.google.com パス]"];
+  function recent(value) {
+    if (!Array.isArray(value)) return [];
+    return value.slice(-10).filter(function (event) {
+      return event && typeof event.at === "string" &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(event.at) &&
+        (event.bodyType === "text" || event.bodyType === "non-text") &&
+        Object.prototype.hasOwnProperty.call(scanStatuses, event.status);
+    }).map(function (event) {
+      return {
+        at: event.at,
+        path: scanPaths.indexOf(event.path) !== -1 ? event.path : "[その他の one.google.com パス]",
+        bodyType: event.bodyType,
+        status: event.status,
+        candidateCount: count(event.candidateCount),
+        addedCount: count(event.addedCount),
+        omittedCount: count(event.omittedCount)
+      };
+    });
+  }
+
+  var scanRaw = load(SCAN_KEY);
+  var testRaw = load(TEST_KEY);
+  var recordedTarget = sku(testRaw.target);
+  if (!recordedTarget && /^(?:pro-annual-test-v[12]|g1-acq-v7(?:\.0|\.1)?)$/.test(testRaw.version || "")) {
+    recordedTarget = LEGACY_TARGET;
+  }
+  var matchedFrom = rows(testRaw.matchedFrom, false, recordedTarget);
+  if (!recordedTarget && !Object.prototype.hasOwnProperty.call(testRaw, "mappingRevision")) {
+    matchedFrom.some(function (row) {
+      if (row.id.indexOf("g1.ios.2tb.") === 0 && row.to) {
+        recordedTarget = row.to;
+        return true;
+      }
+      return false;
+    });
+  }
+  var annualHitCount = typeof testRaw.annualHitCount === "number" ? count(testRaw.annualHitCount) :
+    matchedFrom.reduce(function (total, row) {
+      return total + (row.id.indexOf("g1.ios.2tb.") === 0 ? row.count : 0);
+    }, 0);
+  var storedOrigin = text(testRaw.targetOrigin, 32);
+  var targetOrigin = recordedTarget && /^(?:user-specified|user-configured|pattern-derived|legacy)$/.test(storedOrigin) ?
+    storedOrigin : recordedTarget === DEFAULT_TARGET ? "user-specified" :
+      recordedTarget === LEGACY_TARGET ? "legacy" : "";
+  var debugLogs = [];
+  if (storageAvailable) {
+    try {
+      var rawDebug = JSON.parse($persistentStore.read(DEBUG_KEY) || "[]");
+      if (Array.isArray(rawDebug)) debugLogs = rawDebug.slice(-25);
+    } catch (e) { debugLogs = []; }
+  }
+  var report = {
+    schemaVersion: 1,
+    reportVersion: VERSION,
+    configuredMode: config.mode,
+    configuredTarget: config.target,
+    storageAvailable: storageAvailable,
+    debugLogs: debugLogs,
+    mappingConfig: {
+      status: config.status, revision: config.revision, updatedAt: config.updatedAt,
+      mode: config.mode, customized: config.customized, rules: config.rules,
+      target: config.target, targetOrigin: config.targetOrigin, error: config.error, limit: engine.limit
+    },
+    scan: {
+      version: text(scanRaw.version, 32),
+      mode: mode(scanRaw.mode),
+      updatedAt: text(scanRaw.updatedAt, 32),
+      scannedResponses: count(scanRaw.scannedResponses),
+      matchedResponses: count(scanRaw.matchedResponses),
+      nonTextResponses: count(scanRaw.nonTextResponses),
+      recentResponses: recent(scanRaw.recentResponses),
+      truncated: scanRaw.truncated === true,
+      limit: 300,
+      skus: rows(scanRaw.skus, true)
+    },
+    test: {
+      version: text(testRaw.version, 32),
+      mode: mode(testRaw.mode),
+      updatedAt: text(testRaw.updatedAt, 32),
+      mappingRevision: text(testRaw.mappingRevision, 64),
+      mappingUpdatedAt: text(testRaw.mappingUpdatedAt, 32),
+      mappingStatus: ["default", "custom", "invalid", "unavailable"].indexOf(testRaw.mappingStatus) !== -1 ? testRaw.mappingStatus : "",
+      sourcePrefix: "g1.ios.2tb.",
+      target: recordedTarget,
+      targetOrigin: targetOrigin,
+      status: text(testRaw.status, 32),
+      hitCount: count(testRaw.hitCount),
+      annualHitCount: annualHitCount,
+      matchedFrom: matchedFrom
+    }
+  };
+
+  console.log("[g1-sku-report] " + VERSION + " " + (exportJSON ? "json" : exportTXT ? "txt" : "html") +
+    " storage=" + (storageAvailable ? "ready" : "unavailable") + " candidates=" + report.scan.skus.length);
+  if (exportJSON) {
+    headers["Content-Type"] = "application/json; charset=utf-8";
+    headers["Content-Disposition"] = 'attachment; filename="g1-sku-report.json"';
+    $done({ response: { status: 200, headers: headers, body: JSON.stringify(report, null, 2) } });
+    return;
+  }
+  if (exportTXT) {
+    headers["Content-Type"] = "text/plain; charset=utf-8";
+    headers["Content-Disposition"] = 'attachment; filename="g1-debug-log.txt"';
+    var txtLines = [
+      "====================================================================",
+      "G1 ACQ Plus (" + VERSION + ") — iOS リアルタイム通信・書き換えデバッグログ",
+      "エクスポート日時 (UTC): " + new Date().toISOString(),
+      "現在のモード: " + modeName(report.configuredMode) + " | 2TB プレフィックス置換先: " + (report.configuredTarget || "なし"),
+      "====================================================================",
+      "",
+      "【1. 現在のマッピングルール】"
+    ];
+    config.rules.forEach(function (r, idx) {
+      txtLines.push((idx + 1) + ". [" + (r.enabled ? "有効" : "無効") + "][" + r.match + "] " + r.from + " -> " + r.to);
+    });
+    txtLines.push("", "【2. 直近のマッピング実行サマリー】");
+    txtLines.push("スクリプト版: " + (report.test.version || "なし") + " | 状態: " + (report.test.status || "なし") +
+      " | 総置換回数: " + report.test.hitCount + " | 2TB 置換回数: " + report.test.annualHitCount +
+      " | 実行日時: " + (report.test.updatedAt || "なし"));
+    report.test.matchedFrom.forEach(function (m) {
+      txtLines.push("  * " + m.id + " -> " + (m.to || "") + " (x" + m.count + ")");
+    });
+    txtLines.push("", "【3. iOS リアルタイム通信・書き換えデバッグログ (直近 " + debugLogs.length + " 件・新しい順)】");
+    debugLogs.slice().reverse().forEach(function (item, idx) {
+      txtLines.push("--------------------------------------------------------------------");
+      txtLines.push("#" + (idx + 1) + " [" + (item.at || "") + "] HTTP " + (item.status || 200) + " " + (item.method || "GET") + " " + (item.url || ""));
+      if (item.rpcids || item.country || item.currency) {
+        txtLines.push("   RPC: " + (item.rpcids || "-") + " | 地域: " + (item.country || "-") + " | 通貨: " + (item.currency || "-"));
+      }
+      txtLines.push("   本文サイズ: " + item.bodyLen + " B (" + (item.contentType || "") + ") | 書き換え対象エンドポイント: " + (item.isTargetEndpoint ? "はい" : "いいえ"));
+      txtLines.push("   検出した元 SKU: " + ((Array.isArray(item.foundSkus) && item.foundSkus.length) ? item.foundSkus.join(", ") : "なし"));
+      txtLines.push("   実際の書き換え結果: " + ((Array.isArray(item.rewritten) && item.rewritten.length) ? item.rewritten.join(", ") : "0 件一致 (有効ルール数:" + (item.activeRulesCount || 0) + ")"));
+      txtLines.push("   本文抜粋: " + (item.snippet || ""));
+    });
+    txtLines.push("", "【4. 累計収集済み候補 SKU (" + report.scan.skus.length + " 件)】");
+    report.scan.skus.forEach(function (s) {
+      txtLines.push("  - " + s.id + " (x" + s.count + ", lastSeen=" + s.lastSeen + ")");
+    });
+    txtLines.push("", "====================================================================");
+    txtLines.push("お問い合わせ (X / Twitter): https://x.com/zixunclub");
+    txtLines.push("====================================================================");
+    $done({ response: { status: 200, headers: headers, body: txtLines.join("\n") } });
+    return;
+  }
+
+  function escape(value) {
+    return String(value).replace(/[&<>"']/g, function (character) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character];
+    });
+  }
+  function fallbackName(row) {
+    if (!row.fallback) return "いいえ";
+    var discount = /_ip_(\d+p)\.acq$/.exec(row.to || "");
+    return discount ? discount[1] : "はい";
+  }
+  function table(items, withTime) {
+    if (!items.length) return "<p>記録はありません。</p>";
+    return "<div class=scroll><table><thead><tr><th>完全な商品 ID (SKU)</th><th>回数</th>" +
+      (withTime ? "<th>最終検出日時 (UTC)</th><th>マッピング追加</th>" : "<th>実際の置換先 SKU</th><th>フォールバック</th>") + "</tr></thead><tbody>" +
+      items.map(function (row) {
+        return "<tr><td><code>" + escape(row.id) + "</code></td><td>" + row.count + "</td>" +
+          (withTime ? "<td>" + escape(row.lastSeen) + "</td><td><a href=\"" + ROOT + "?from=" + escape(encodeURIComponent(row.id)) + "#new-mapping\">元の SKU に入力</a></td>" :
+            "<td><code>" + escape(row.to || "未記録") + "</code></td><td>" + fallbackName(row) + "</td>") + "</tr>";
+      }).join("") + "</tbody></table></div>";
+  }
+  function recentTable(events) {
+    if (!events.length) return "<p>レスポンスごとの記録はまだありません（旧バージョンの収集データにはこの診断項目がありません）。</p>";
+    return "<div class=scroll><table><thead><tr><th>日時 (UTC)</th><th>パス分類</th><th>結果</th><th>検出 SKU</th><th>新規登録</th><th>上限超過</th></tr></thead><tbody>" +
+      events.slice().reverse().map(function (event) {
+        return "<tr><td>" + escape(event.at) + "</td><td>" + escape(event.path) +
+          "</td><td>" + scanStatuses[event.status] + "</td><td>" + event.candidateCount +
+          "</td><td>" + event.addedCount + "</td><td>" + event.omittedCount + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
+  }
+  function debugLogSection(logs) {
+    if (!logs || !logs.length) {
+      return "<section id=debug-logs><h2>🛠️ iOS リアルタイム通信・書き換えデバッグログ（直近 25 件）</h2>" +
+        "<p class=error>⚠️ まだ <code>one.google.com</code> のレスポンスがキャプチャされていません。</p>" +
+        "<p class=note><strong>確認チェックリスト：</strong><br>1. Shadowrocket 上部の VPN 接続スイッチがオンになっているか確認してください。<br>2. 「設定 → (i) → HTTPS 復号化」がオンで、CA 証明書が iOS の「設定 → 一般 → 情報 → 証明書信頼設定」で完全に信頼されているか確認してください。<br>3. Google アプリ / Google One アプリを<strong>タスクキルして完全に終了</strong>（キャッシュ消去）してから再度開き、アップグレード画面へ進んでからこのページを更新してください。</p></section>";
+    }
+    return "<section id=debug-logs><h2>🛠️ iOS リアルタイム通信・書き換えデバッグログ（直近 " + logs.length + " 件）</h2>" +
+      "<p class=note><code>one.google.com</code> を通過した各 HTTP リクエスト、RPC ID、本文サイズ、検出した元 SKU、実際の書き換え結果、レスポンス抜粋をリアルタイムで記録します（TXT / JSON でエクスポート可能）。</p>" +
+      "<div class=scroll><table><thead><tr><th>日時 / ステータス</th><th>リクエストパス &amp; RPC</th><th>検出した元 SKU</th><th>実際の書き換え結果</th><th>本文抜粋 / サイズ</th></tr></thead><tbody>" +
+      logs.slice().reverse().map(function (item) {
+        var foundHtml = (Array.isArray(item.foundSkus) && item.foundSkus.length) ?
+          item.foundSkus.map(function (s) { return "<code>" + escape(s) + "</code>"; }).join("<br>") : "<span class=note>SKU なし</span>";
+        var rewHtml = (Array.isArray(item.rewritten) && item.rewritten.length) ?
+          "<strong style=\"color:#176238\">" + item.rewritten.map(function (s) { return "<code>" + escape(s) + "</code>"; }).join("<br>") + "</strong>" :
+          (item.isTargetEndpoint ? "<span style=\"color:#9b2420\">0 件一致 (有効ルール:" + (item.activeRulesCount || 0) + ")</span>" : "<span class=note>書き換え対象外パス</span>");
+        return "<tr><td>" + escape((item.at || "").replace("T", " ").slice(0, 19)) + "<br><span class=badge>HTTP " + escape(item.status || 200) + "</span></td>" +
+          "<td><strong>" + escape(item.method || "GET") + "</strong> <code>" + escape(item.url || "") + "</code>" +
+          (item.rpcids ? "<br><span class=badge style=\"background:#eef3ff;color:#1259be\">rpcids=" + escape(item.rpcids) + "</span>" : "") +
+          ((item.country || item.currency) ? "<br><span class=badge style=\"background:#fff4e5;color:#9a5b13\">地域=" + escape(item.country || "?") + " / 通貨=" + escape(item.currency || "?") + "</span>" : "") + "</td>" +
+          "<td>" + foundHtml + "</td><td>" + rewHtml + "</td>" +
+          "<td><span class=note>サイズ: " + escape(item.bodyLen) + " B (" + escape(item.contentType || "") + ")</span><br><code style=\"font-size:12px;color:#46556b\">" + escape(item.snippet || "") + "</code></td></tr>";
+      }).join("") + "</tbody></table></div></section>";
+  }
+  function iosCampaignTrapper() {
+    var links = [
+      { name: "1. Gemini リバーストライアル（カード不要）バナー", url: "https://one.google.com/ai?utm_source=g1&utm_medium=ios&utm_campaign=G1_GEMINI_REVERSE_TRIAL_UPSELL_BANNER&g1_landing_page=75&hl=ja" },
+      { name: "2. Gemini Pro 99% OFF キャンペーン", url: "https://one.google.com/ai?utm_source=gemini&utm_medium=ios&utm_campaign=GEMINI_PRO_99P_PROMO&g1_landing_page=75&hl=ja" },
+      { name: "3. Google フォト復帰ユーザー向け特典 (Photos Winback)", url: "https://one.google.com/ai?utm_source=photos&utm_medium=ios&utm_campaign=PHOTOS_WINBACK_PROMO&g1_landing_page=6&hl=ja" },
+      { name: "4. Google ドライブ復帰ユーザー向け特典 (Drive Winback)", url: "https://one.google.com/ai?utm_source=drive&utm_medium=ios&utm_campaign=DRIVE_WINBACK_PROMO&g1_landing_page=5&hl=ja" },
+      { name: "5. Gemini Advanced 専用アップグレード導線", url: "https://one.google.com/ai?utm_source=gemini&utm_medium=ios&utm_campaign=GEMINI_ADVANCED_UPSELL&g1_landing_page=65&hl=ja" },
+      { name: "6. AI Ultra 5x/20x プロモーションバナー", url: "https://one.google.com/ai?utm_source=google_one&utm_medium=ios&utm_campaign=G1_AI_ULTRA_PROMO&g1_landing_page=75&hl=ja" },
+      { name: "7. 学生向け AI Pro プロモーション入口", url: "https://one.google.com/ai?utm_source=g1&utm_medium=ios&utm_campaign=STUDENT_AI_PRO_PROMO&g1_landing_page=75&hl=ja" },
+      { name: "8. Google One 動的隠しプランページ (/plans)", url: "https://one.google.com/plans?utm_source=g1&utm_medium=ios&utm_campaign=G1_DYNAMIC_PLANS_PROMO&g1_landing_page=2" }
+    ];
+    return "<section id=ios-campaign-trapper><h2>🚀 iOS 隠しキャンペーンリンク集（隠し SKU 収集用）</h2>" +
+      "<p class=note>Shadowrocket をオンにした状態で Safari から以下の <code>utm_campaign</code> 付きリンクを開くと、アカウントが対象条件を満たす場合にサーバーが隠し iOS SKU を返し、下の「候補 SKU 一覧」と「デバッグログ」に自動記録されます。</p>" +
+      "<div class=preset-grid>" + links.map(function (item) {
+        return "<div class=preset style=\"border:1px solid #d7e0ec;border-radius:10px;padding:12px;background:#fafbfd\">" +
+          "<strong>" + escape(item.name) + "</strong><br><code style=\"font-size:12px;color:#46556b\">" + escape(item.url.replace("https://one.google.com", "")) + "</code>" +
+          "<div style=\"margin-top:10px\"><a class=primary style=\"display:inline-block;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:14px\" href=\"" + escape(item.url) + "\" target=\"_blank\" rel=\"noopener\">リンクを開く →</a></div></div>";
+      }).join("") + "</div></section>";
+  }
+  var validConfig = config.status === "default" || config.status === "custom";
+  var writable = !!(storageAvailable && typeof storage.write === "function" && config.status !== "unavailable");
+  var enabledCount = config.rules.filter(function (rule) { return rule.enabled; }).length;
+  var applied = validConfig && report.test.version === COLLECTOR_VERSION &&
+    report.test.mappingRevision === config.revision && report.test.mappingUpdatedAt === config.updatedAt &&
+    report.test.mappingStatus === config.status;
+  var notices = {
+    preset: "テンプレートを端末に保存しました。対応するルールが有効になり、次回のプランページ応答から適用されます。",
+    saved: "マッピングを端末に保存しました。次回のプランページ応答から適用されます。",
+    deleted: "マッピングルールを削除しました（収集・実行履歴は保持されています）。",
+    reset: "デフォルトのマッピングに戻しました（収集・実行履歴は保持されています）。"
+  };
+  var notice = query("notice");
+  var noticeText = method === "GET" && config.updatedAt && Object.prototype.hasOwnProperty.call(notices, notice) ? notices[notice] : "";
+  var prefill = query("from");
+  var newRule = { id: "", match: "exact", from: engine.validSku(prefill) ? prefill : "", to: "", enabled: true };
+  var orphanDraft = formDraft && formDraft.id && !config.rules.some(function (rule) { return rule.id === formDraft.id; });
+  if (orphanDraft) {
+    newRule = { id: "", match: formDraft.match, from: formDraft.from, to: formDraft.to, enabled: formDraft.enabled };
+  }
+  var candidates = Object.create(null);
+  report.scan.skus.forEach(function (row) { if (engine.validSku(row.id)) candidates[row.id] = true; });
+  var candidateRules = config.rules.concat(engine.defaults());
+  presetCatalog.forEach(function (preset) { candidateRules = candidateRules.concat(preset.rules); });
+  candidateRules.forEach(function (rule) {
+    if (engine.validSku(rule.from)) candidates[rule.from] = true;
+    if (engine.validSku(rule.to)) candidates[rule.to] = true;
+  });
+  function revisionInput() {
+    return "<input type=hidden name=revision value=\"" + escape(config.revision) + "\">";
+  }
+  function presetTemplates() {
+    return "<section id=mapping-presets><h2>プリセットテンプレート</h2>" +
+      "<p>「テンプレートを適用」を押すと即座に保存され、対応するルールが有効になります（履歴は保持されます）。</p>" +
+      "<p class=note>保存後にアプリでプランページを開き直すと新しい設定が反映されます。「現在のルールと一致」はローカル設定の比較結果です。</p>" +
+      "<div class=preset-grid>" + presetCatalog.map(function (preset) {
+        var matches = validConfig && preset.rules.every(function (target) {
+          return config.rules.some(function (rule) {
+            return rule.match === target.match && rule.from === target.from && rule.to === target.to && rule.enabled;
+          });
+        });
+        var pairs = preset.rules.map(function (rule) {
+          return "<div class=preset-pair><span class=note>" + (rule.match === "exact" ? "完全一致 SKU" : "SKU プレフィックス") +
+            "</span><code>" + escape(rule.from) + "</code><span aria-label=置換先>↓</span><code>" + escape(rule.to) + "</code></div>";
+        }).join("");
+        return "<form class=preset method=get action=\"" + ROOT + "\"><fieldset" +
+          (!writable || !validConfig ? " disabled" : "") + "><legend>" + escape(preset.title).replace(/&lt;s&gt;/g, "<s>").replace(/&lt;\/s&gt;/g, "</s>") + "</legend>" +
+          revisionInput() + "<input type=hidden name=preset value=\"" + escape(preset.id) + "\">" +
+          "<p class=note>" + escape(preset.description) + "</p>" + pairs +
+          (matches ? "<p class=preset-state>現在のルールと一致</p>" : "") +
+          "<button class=primary type=submit name=action value=preset>テンプレートを適用</button></fieldset></form>";
+      }).join("") + "</div></section>";
+  }
+  function ruleForm(rule, isNew) {
+    var draft = formDraft && formDraft.id === rule.id ? formDraft : rule;
+    var disabled = !writable || !validConfig || (isNew && config.rules.length >= engine.limit);
+    var select = "<option value=exact" + (draft.match === "exact" ? " selected" : "") + ">完全一致 SKU</option>" +
+      "<option value=prefix" + (draft.match === "prefix" ? " selected" : "") + ">SKU プレフィックス（ドット終端）</option>";
+    if (draft.match !== "exact" && draft.match !== "prefix") select = "<option value=\"\" selected>一致方式を選択</option>" + select;
+    return "<form class=rule method=get action=\"" + ROOT + "\"" + (isNew ? " id=new-mapping" : "") + ">" +
+      "<fieldset" + (disabled ? " disabled" : "") + "><legend>" + (isNew ? "新規マッピング追加" : "マッピング編集") + "</legend>" +
+      revisionInput() + "<input type=hidden name=id value=\"" + escape(rule.id) + "\">" +
+      "<div class=fields><label>一致方式<select name=match required>" + select + "</select></label>" +
+      "<label class=check><input type=checkbox name=enabled value=1" + (draft.enabled ? " checked" : "") + ">このルールを有効にする</label>" +
+      "<label>元の SKU<input name=from type=text list=sku-candidates required maxlength=175 pattern=\"(?:g1\\.|com\\.google\\.(?:one|gemini)\\.)[A-Za-z0-9._\\-]{1,160}\" autocomplete=off autocapitalize=none spellcheck=false value=\"" +
+      escape(draft.from.slice(0, 300)) + "\" placeholder=\"g1.ios.20tb.m.v2\"></label>" +
+      "<label>置換先 SKU<input name=to type=text list=sku-candidates required maxlength=175 pattern=\"(?:g1\\.|com\\.google\\.(?:one|gemini)\\.)[A-Za-z0-9._\\-]{0,159}[A-Za-z0-9_\\-]\" autocomplete=off autocapitalize=none spellcheck=false value=\"" +
+      escape(draft.to.slice(0, 300)) + "\" placeholder=\"com.google.gemini.2tb.ai.m.3month_ip_99p\"></label></div>" +
+      "<div class=actions><button class=primary type=submit name=action value=upsert>" + (isNew ? "追加して保存" : "このルールを保存") + "</button>" +
+      (isNew ? "" : "<button class=delete type=submit name=action value=delete formnovalidate>このルールを削除</button>") + "</div></fieldset></form>";
+  }
+  function mappingEditor() {
+    var parts = ["<section id=mapping-editor><h2>マッピング管理</h2>",
+      "<p>元の SKU・置換先 SKU・有効状態を編集後、各カードの保存ボタンを押してください。</p>",
+      "<p><strong>有効 " + enabledCount + " 件 / 全 " + config.rules.length + " 件</strong>（上限 " + engine.limit + " 件）</p>",
+      "<p>設定保存日時 (UTC)：" + escape(config.updatedAt || "内蔵デフォルト設定を使用中（未編集）") + "</p>"];
+    if (!validConfig) parts.push("<p class=error role=alert>" + escape(config.error) + "</p>");
+    else if (applied) parts.push("<p class=success>直近のマッピング実行で現在の設定が読み込まれました（置換回数：" + report.test.hitCount + " 回）。</p>");
+    else parts.push("<p class=note>次回のプランページ応答で現在の設定が読み込まれます。保存後に Google アプリのプランページを開き直し、このページを更新して確認してください。</p>");
+    if (validConfig && enabledCount === 0) parts.push("<p class=note>現在有効なルールはありません。SKU 収集のみ継続し、レスポンス本文は変更されません。</p>");
+    if (!writable) parts.push("<p class=error>ローカルのマッピングストレージが利用できないため、編集ボタンは無効化されています。</p>");
+    parts.push("<p class=note>完全一致が最優先され、次に最も長いプレフィックス（ドット終端）が適用されます。無効なルールは対象外で、1つの SKU につき1回のみ置換されます。</p>");
+    parts.push("<datalist id=sku-candidates>" + Object.keys(candidates).sort().map(function (id) {
+      return "<option value=\"" + escape(id) + "\"></option>";
+    }).join("") + "</datalist>");
+    config.rules.forEach(function (rule) { parts.push(ruleForm(rule, false)); });
+    if (orphanDraft) parts.push("<p class=note>前回の入力内容は保存が確認できなかったため新規欄に保持されています。最新ルールを確認のうえ再保存してください。</p>");
+    parts.push(ruleForm(newRule, true));
+    if (config.rules.length >= engine.limit) parts.push("<p class=note>ルール数の上限に達しています。不要なルールを削除してから追加してください。</p>");
+    parts.push("<form class=reset method=get action=\"" + ROOT + "\">" + revisionInput() +
+      "<button type=submit name=action value=reset" + (!writable ? " disabled" : "") + ">デフォルト設定に戻す</button></form>",
+      "<p class=note>デフォルトに戻すと内蔵の初期マッピングルールへ復元されます（収集・実行履歴は保持されます）。</p></section>");
+    return parts.join("");
+  }
+  var latestScan = report.scan.recentResponses.length ?
+    report.scan.recentResponses[report.scan.recentResponses.length - 1] : null;
+  var scanVersionStatus = report.scan.version === COLLECTOR_VERSION ?
+    "現在のバージョンの収集スクリプトによる記録です。日時と件数の変化から新規記録を確認できます。" :
+    report.scan.version ? "旧バージョンの収集記録です（現行バージョンの記録はまだありません）。" : "現行バージョンの収集記録はまだありません。";
+  var configuredOffers = config.mode === "discount75" ?
+    "現在デフォルト設定が適用されています（フォールバックなし）。" :
+    config.mode === "custom" ? "現在カスタムマッピングが有効です（マッピング管理内の有効ルールが適用されます）。" : "マッピング設定が利用できないため書き換えを一時停止しています。";
+  var statuses = {
+    "rewritten": "文字列の書き換えを実行しました",
+    "no-match": "有効なマッピングルールに一致しませんでした",
+    "non-text": "処理可能なテキスト本文がありませんでした",
+    "config-error": "マッピング設定の読み込みエラーにより変更せず通過しました"
+  };
+  var status = Object.prototype.hasOwnProperty.call(statuses, report.test.status) ?
+    statuses[report.test.status] : "実行記録はまだありません";
+  if (report.test.version === "pro-annual-test-v1" && report.test.status === "no-match") {
+    status = "旧 v1 記録：iOS 2TB プレフィックスに一致しませんでした";
+  }
+  var html = [
+    "<!doctype html><html lang=ja><meta charset=utf-8>",
+    "<meta name=viewport content=\"width=device-width,initial-scale=1\"><title>Google One SKU 管理</title>",
+    "<style>*{box-sizing:border-box}body{font:16px/1.6 -apple-system,BlinkMacSystemFont,sans-serif;max-width:960px;margin:24px auto;padding:0 18px;color:#1c2737;background:#f5f7fa}section{background:white;border:1px solid #dde3ec;border-radius:12px;padding:18px;margin:18px 0}h1{font-size:24px;margin-bottom:10px}h2{font-size:20px}code{overflow-wrap:anywhere}a{color:#1259be}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}.scroll{overflow:auto}.note{color:#46556b}.badge,.success{background:#e0f4e8;color:#176238;padding:8px 12px;border-radius:8px}.badge{display:inline-block}.error{background:#fff0ef;color:#9b2420;padding:12px;border-radius:8px;overflow-wrap:anywhere}.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:18px 0}.actions form{margin:0}button,.actions a{font:inherit;padding:10px 16px;border:0;border-radius:8px;cursor:pointer;text-decoration:none}.actions a,button{background:#e4eaf3;color:#1c2737}.primary{background:#1259be;color:white}.delete{background:#fff0ef;color:#9b2420}fieldset{min-width:0;margin:0;border:1px solid #d7e0ec;border-radius:10px;padding:16px}legend{font-weight:600;padding:0 6px}.rule{margin:20px 0}.fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}.fields label{font-weight:600;min-width:0}input[type=text],select{font:16px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;width:100%;padding:12px;margin-top:6px;border:1px solid #a7b5c8;border-radius:7px;background:white;color:#1c2737}input[type=text]{font-family:ui-monospace,SFMono-Regular,monospace}.check{display:flex;align-items:center;gap:10px;align-self:end;min-height:48px}.check input{width:20px;height:20px}.rule .actions{margin-bottom:0}button:disabled,fieldset:disabled{opacity:.55}button:disabled{cursor:default}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #568ae3;outline-offset:3px}.reset{margin-top:24px}.preset-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.preset{min-width:0;margin:0}.preset fieldset{height:100%;display:flex;flex-direction:column}.preset legend{max-width:100%;font-size:16px}.preset .note{font-size:14px}.preset-pair{padding:10px;margin:12px 0;background:#f5f7fa;border-radius:6px}.preset-pair code{display:block;font-size:13px;line-height:1.6}.preset-state{align-self:flex-start;font-size:13px;padding:5px 8px;margin:0 0 12px;background:#e0f4e8;color:#176238;border-radius:6px}.preset button{width:100%;margin-top:auto}@media(max-width:600px){body{padding:0 10px;margin:16px auto}section{padding:14px}fieldset{padding:12px}.fields,.preset-grid{grid-template-columns:1fr}.actions{gap:8px}button{padding:10px 12px}}</style>",
+    "<h1>Google One SKU 管理</h1>",
+    "<p class=badge>ローカルスクリプト稼働中 · " + VERSION + " (日本語版)</p>",
+    "<p><strong>現在のモード：" + modeName(report.configuredMode) + "</strong></p>",
+    "<nav class=actions aria-label=レポート操作><form method=get action=\"" + ROOT + "\"><button class=primary type=submit name=format value=txt>📄 ログを TXT で書き出し</button></form><form method=get action=\"" + ROOT + "\"><button type=submit name=format value=json>JSON 書き出し</button></form><a href=\"" + ROOT + "\">レポートを更新</a></nav>",
+    "<p class=note>このページはお使いの端末の Shadowrocket がローカル生成しています。URL は one.google.com を借用していますが、設定と記録はすべて端末内にのみ保存されます。</p>",
+    "<p class=note>G1 ACQ モジュールは1つだけ有効にしてください。元のレスポンスから SKU を収集した後、保存済みルールで書き換えを行います。</p>",
+    actionError ? "<p class=error role=alert>" + escape(actionError) + "</p>" : "",
+    noticeText ? "<p class=success role=status>" + escape(noticeText) + "</p>" : "",
+    clearMessage ? "<p>" + escape(clearMessage) + "</p>" : "",
+    storageAvailable ? "" : "<p>ローカルストレージがまだ利用できないため、収集記録を読み込めていません。</p>",
+    presetTemplates(), iosCampaignTrapper(), debugLogSection(debugLogs), mappingEditor(),
+    "<section><h2>SKU 収集の実行記録</h2>",
+    "<p>収集スクリプト：<code>" + escape(report.scan.version || "記録なし") + "</code><br>収集モード：" + modeName(report.scan.mode) + "<br>" + scanVersionStatus + "</p>",
+    "<p>スキャン済みテキスト応答：" + report.scan.scannedResponses + " / 非テキスト応答：" + report.scan.nonTextResponses +
+      " / SKU 検出応答：" + report.scan.matchedResponses + " / 累計 SKU 数：" + report.scan.skus.length + "</p>",
+    "<p>最終保存日時 (UTC)：" + escape(report.scan.updatedAt || "なし") + "</p>",
+    latestScan ? "<p><strong>直近の結果：" + scanStatuses[latestScan.status] + "</strong><br>検出 " +
+      latestScan.candidateCount + " 件、新規登録 " + latestScan.addedCount + " 件、上限超過 " + latestScan.omittedCount + " 件</p>" : "",
+    "<p class=note>累計リストは SKU ごとに重複排除されます。同じ SKU を再受信すると回数のみ増えます。件数と日時を控え、Google アプリのプランページを開き直してから更新して比較してください。</p>",
+    "<h3>直近 10 件のレスポンス</h3>", recentTable(report.scan.recentResponses),
+    "<p class=note>件数が増えて既存 SKU のみの場合、レスポンスは正常に受信できています。日時・件数が変わらない場合はアプリキャッシュ、モジュール有効状態、HTTPS 復号化、証明書信頼設定などを確認してください。</p></section>",
+    "<section><h2>直近のマッピング実行結果</h2>",
+    "<p>現在の 2TB プレフィックス置換先：<code>" + escape(report.configuredTarget || "統一 2TB プレフィックスルール未設定") + "</code></p>",
+    "<p class=note>完全一致ルールは個別の 2TB SKU を上書きできます。実際の商品名・価格・請求周期は App Store の購入確認画面で必ず確認してください。</p>",
+    "<p>バージョン：" + escape(report.test.version || "なし") + "<br>実行モード：" + modeName(report.test.mode) + "<br>ステータス：" + escape(status) + " / 総置換回数：" + report.test.hitCount + " / うち 2TB：" + report.test.annualHitCount + "</p>",
+    "<p>2TB 元プレフィックス：<code>g1.ios.2tb.</code><br>記録時の 2TB 置換先：<code>" + escape(report.test.target || "記録なし") + "</code><br>" + configuredOffers + "<br>適用設定の保存日時 (UTC)：" + escape(report.test.mappingUpdatedAt || "内蔵デフォルトまたは未記録") + "<br>実行日時 (UTC)：" + escape(report.test.updatedAt || "なし") + "</p>",
+    "<p class=note>ここはスクリプトの書き換え結果のみを記録します。App Store 側で実際に購入可能かどうか・金額は購入シートでご確認ください。</p>",
+    table(report.test.matchedFrom, false), "</section>",
+    "<section><h2>ページ閲覧時に収集された候補 SKU</h2>",
+    "<p>累計 SKU 数：" + report.scan.skus.length + "（同一 SKU は回数を合算）</p>",
+    "<p class=note>書き換え前の元レスポンスから抽出された ID であり、ストアの全商品一覧ではありません。スクリプトで置換した先の ID は自動追加されません。</p>",
+    report.scan.truncated ? "<p>保存上限の 300 件に達しました。記録を消去すると再度収集できます。</p>" : "",
+    table(report.scan.skus, true),
+    "<p>更新日時 (UTC)：" + escape(report.scan.updatedAt || "なし") + "</p></section>",
+    "<form method=get action=\"" + ROOT + "\"><button name=clear value=1>収集・テスト・デバッグ記録を消去</button></form>",
+    "<p class=note>記録を消去してもマッピング設定は保持されます。競合を防ぐため、他の G1 ACQ モジュールや旧版コピーは無効にしておいてください。</p>",
+    "<section style=\"text-align:center;border:2px solid #1259be;background:#f0f6ff\"><h2 style=\"font-size:20px;margin:6px 0\">📢 原作者 X (Twitter)：<a href=\"https://x.com/zixunclub\" target=\"_blank\" rel=\"noopener\">https://x.com/zixunclub</a></h2></section></html>"
+  ].join("");
+  $done({ response: { status: responseStatus, headers: headers, body: html } });
+})();
+
+
+
+
+

@@ -1,0 +1,14 @@
+#!name=G1 ACQ Plus v9.6.0 日本語版 (99% OFF Pro & トルコ Ultra & ログ出力)
+#!desc=v9.6.0 日本語版：デフォルトで「99% OFF / $0.29 Pro 5TB」(com.google.gemini.2tb.ai.m.3month_ip_99p) を有効化。トルコ Ultra 旧価格テンプレートや iOS リアルタイムデバッグログ＆TXT出力機能付き (https://one.google.com/g1-sku-report)。
+#!system=ios
+
+[Rule]
+# UDP 443 をブロックし、HTTP/3 (QUIC) を TCP (HTTPS) へフォールバックさせる
+AND,((PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+
+[Script]
+g1-acq = type=http-response,pattern=^https:\/\/one\.google\.com\/,requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/natsuki-0722/g1-acq-ja/main/g1-acq.js
+g1-sku-report = type=http-request,pattern=^https:\/\/one\.google\.com\/g1-sku-report\/?(?:\?.*)?$,requires-body=1,max-size=0,script-path=https://raw.githubusercontent.com/natsuki-0722/g1-acq-ja/main/g1-sku-report.js
+
+[MITM]
+hostname = %APPEND% one.google.com
